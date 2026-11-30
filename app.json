@@ -1,0 +1,49 @@
+{
+  "name": "service-map",
+  "version": "0.2.0",
+  "displayName": "Service Map",
+  "description": "Turn a JSON file of services and their connections into an interactive map, in 2D or 3D, so anyone can see how the system fits together. Define flows such as \"place an order\" or \"sign in\" and walk through each one step by step as a sequence diagram. Services are grouped by domain, each connection type (HTTP, Kafka, gRPC, database and more) has its own colour, and planned links are dashed. Click a service to see everything it calls and everything that calls it. The file stays in your browser: nothing is uploaded and the app needs no permissions.",
+  "author": "sinh.ho",
+  "license": "MIT",
+  "minKiroCrewVersion": "0.12.0",
+  "tags": ["architecture", "service-map", "visualization", "microservices", "documentation"],
+  "highlights": [
+    "Open any JSON file with nodes and edges: drop it in, paste it, or pick it",
+    "Flows: pick \"Place an order\" or \"Sign in\" and see only the services that take part, in order",
+    "Walk a flow step by step (Play, or the arrow keys) as a sequence diagram, a 2D map or a 3D map",
+    "2D map with each domain drawn as its own region, and a 3D view you can rotate",
+    "One colour per connection type; dashed lines for planned or unconfirmed links",
+    "Many topics between two services become one thicker line, listed in full on click",
+    "Click a service to see what it calls and what calls it, with endpoints and topics",
+    "Search, and filter by connection type, status or group",
+    "Reads common variants too: d3 links, source/target, mechanism/ref/note",
+    "Runs entirely in the browser: no backend, no permissions, nothing uploaded"
+  ],
+  "useCases": [
+    "Show a new team member how the services of a system talk to each other.",
+    "Check which services are affected before changing an API or a Kafka topic."
+  ],
+  "configuration": [
+    "Nothing to configure. Open the app and load a service-map JSON file, or click Load example."
+  ],
+  "defaultEnabled": false,
+  "iconPath": "assets/icon.png",
+  "heroImage": "assets/hero-light.png",
+  "heroImageDark": "assets/hero-dark.png",
+  "heroImageDetail": "assets/hero-detail-light.png",
+  "heroImageDetailDark": "assets/hero-detail-dark.png",
+  "screenshots": ["assets/screenshot-sequence.png", "assets/screenshot-2d.png", "assets/screenshot-details.png", "assets/screenshot-3d.png"],
+  "ui": {
+    "entry": "dist/index.mjs",
+    "pages": [
+      {
+        "route": "/apps/service-map",
+        "label": "Service Map",
+        "icon": "Network"
+      }
+    ]
+  },
+  "platform": {
+    "os": ["macos", "linux", "windows"]
+  }
+}

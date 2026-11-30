@@ -1,0 +1,148 @@
+{
+  "name": "Acme Commerce",
+  "description": "A fictional online store, used as the example map. Every name here is made up.",
+  "nodes": [
+    { "id": "web-app", "label": "Web App", "kind": "ui", "group": "storefront", "description": "Customer website (Next.js)." },
+    { "id": "mobile-app", "label": "Mobile App", "kind": "ui", "group": "storefront", "description": "iOS and Android app." },
+    { "id": "api-gateway", "label": "API Gateway", "kind": "service", "group": "storefront", "description": "Single entry point for web and mobile; routes, rate-limits and checks tokens." },
+    { "id": "auth", "label": "Auth", "kind": "service", "group": "identity", "description": "Sign-in, sessions and tokens." },
+    { "id": "customer", "label": "Customer", "kind": "service", "group": "identity", "description": "Customer profiles and addresses." },
+    { "id": "catalog", "label": "Catalog", "kind": "service", "group": "catalog", "description": "Products, categories and prices." },
+    { "id": "search", "label": "Search", "kind": "service", "group": "catalog", "description": "Full-text product search, fed by catalog events." },
+    { "id": "inventory", "label": "Inventory", "kind": "service", "group": "catalog", "description": "Stock per warehouse; reserves stock for orders." },
+    { "id": "cart", "label": "Cart", "kind": "service", "group": "ordering", "description": "Shopping carts." },
+    { "id": "order", "label": "Order", "kind": "service", "group": "ordering", "description": "Creates orders and owns the order life cycle." },
+    { "id": "pricing", "label": "Pricing", "kind": "service", "group": "ordering", "description": "Discounts, coupons and tax." },
+    { "id": "payment", "label": "Payment", "kind": "service", "group": "payments", "description": "Charges, refunds and payment state." },
+    { "id": "wallet", "label": "Wallet", "kind": "service", "group": "payments", "description": "Store credit balance per customer." },
+    { "id": "shipping", "label": "Shipping", "kind": "service", "group": "fulfillment", "description": "Shipment creation and tracking." },
+    { "id": "warehouse", "label": "Warehouse", "kind": "service", "group": "fulfillment", "description": "Pick, pack and dispatch." },
+    { "id": "notification", "label": "Notification", "kind": "service", "group": "platform", "description": "Email, SMS and push." },
+    { "id": "analytics", "label": "Analytics", "kind": "service", "group": "platform", "description": "Collects business events for reporting." },
+    { "id": "event-bus", "label": "Event Bus", "kind": "queue", "group": "platform", "description": "Kafka cluster shared by all services." },
+    { "id": "orders-db", "label": "Orders DB", "kind": "database", "group": "ordering", "description": "PostgreSQL." },
+    { "id": "catalog-db", "label": "Catalog DB", "kind": "database", "group": "catalog", "description": "PostgreSQL." },
+    { "id": "stripe", "label": "Stripe", "kind": "external", "description": "Card payments provider." },
+    { "id": "carrier-api", "label": "Carrier API", "kind": "external", "description": "Third-party courier." },
+    { "id": "sendgrid", "label": "SendGrid", "kind": "external", "description": "Email delivery." },
+    { "id": "twilio", "label": "Twilio", "kind": "external", "description": "SMS delivery." }
+  ],
+  "edges": [
+    { "from": "web-app", "to": "api-gateway", "type": "http", "label": "HTTPS /api/*" },
+    { "from": "mobile-app", "to": "api-gateway", "type": "http", "label": "HTTPS /api/*" },
+    { "from": "api-gateway", "to": "auth", "type": "grpc", "label": "VerifyToken" },
+    { "from": "api-gateway", "to": "catalog", "type": "http", "label": "GET /products" },
+    { "from": "api-gateway", "to": "search", "type": "http", "label": "GET /search" },
+    { "from": "api-gateway", "to": "cart", "type": "http", "label": "/carts" },
+    { "from": "api-gateway", "to": "order", "type": "http", "label": "POST /orders" },
+    { "from": "api-gateway", "to": "order", "type": "http", "label": "GET /orders/{id}" },
+    { "from": "api-gateway", "to": "customer", "type": "http", "label": "/me" },
+    { "from": "auth", "to": "customer", "type": "grpc", "label": "GetCustomer" },
+    { "from": "cart", "to": "catalog", "type": "grpc", "label": "GetProduct" },
+    { "from": "cart", "to": "pricing", "type": "grpc", "label": "Quote" },
+    { "from": "order", "to": "pricing", "type": "grpc", "label": "FinalPrice" },
+    { "from": "order", "to": "inventory", "type": "grpc", "label": "Reserve" },
+    { "from": "order", "to": "payment", "type": "http", "label": "POST /charges" },
+    { "from": "order", "to": "orders-db", "type": "db", "label": "orders, order_items" },
+    { "from": "catalog", "to": "catalog-db", "type": "db", "label": "products, prices" },
+    { "from": "payment", "to": "stripe", "type": "http", "label": "Charges API" },
+    { "from": "payment", "to": "wallet", "type": "grpc", "label": "Debit" },
+    { "from": "shipping", "to": "carrier-api", "type": "http", "label": "Create shipment" },
+    { "from": "notification", "to": "sendgrid", "type": "http", "label": "Send email" },
+    { "from": "notification", "to": "twilio", "type": "http", "label": "Send SMS" },
+    { "from": "order", "to": "event-bus", "type": "kafka", "label": "order.created" },
+    { "from": "order", "to": "event-bus", "type": "kafka", "label": "order.cancelled" },
+    { "from": "payment", "to": "event-bus", "type": "kafka", "label": "payment.succeeded" },
+    { "from": "payment", "to": "event-bus", "type": "kafka", "label": "payment.failed" },
+    { "from": "catalog", "to": "event-bus", "type": "kafka", "label": "product.updated" },
+    { "from": "warehouse", "to": "event-bus", "type": "kafka", "label": "parcel.dispatched" },
+    { "from": "shipping", "to": "event-bus", "type": "kafka", "label": "shipment.delivered" },
+    { "from": "event-bus", "to": "search", "type": "kafka", "label": "product.updated" },
+    { "from": "event-bus", "to": "order", "type": "kafka", "label": "payment.succeeded" },
+    { "from": "event-bus", "to": "order", "type": "kafka", "label": "payment.failed" },
+    { "from": "event-bus", "to": "order", "type": "kafka", "label": "shipment.delivered" },
+    { "from": "event-bus", "to": "warehouse", "type": "kafka", "label": "order.created" },
+    { "from": "event-bus", "to": "inventory", "type": "kafka", "label": "order.cancelled" },
+    { "from": "event-bus", "to": "shipping", "type": "kafka", "label": "parcel.dispatched" },
+    { "from": "event-bus", "to": "notification", "type": "kafka", "label": "order.created" },
+    { "from": "event-bus", "to": "notification", "type": "kafka", "label": "shipment.delivered" },
+    { "from": "event-bus", "to": "analytics", "type": "kafka", "label": "order.*, payment.*" },
+    { "from": "event-bus", "to": "wallet", "type": "kafka", "label": "order.cancelled", "status": "planned", "description": "Refund to store credit. Not built yet." },
+    { "from": "analytics", "to": "customer", "type": "http", "label": "GET /segments", "status": "planned" }
+  ],
+  "flows": [
+    {
+      "id": "signin",
+      "name": "Sign in",
+      "description": "A customer signs in and gets a session token that every later call carries.",
+      "steps": [
+        { "from": "web-app", "to": "api-gateway", "type": "http", "label": "POST /login", "description": "The customer submits an email and password." },
+        { "from": "api-gateway", "to": "auth", "type": "grpc", "label": "Login", "description": "The gateway forwards the credentials." },
+        { "from": "auth", "to": "customer", "description": "Auth loads the customer profile to check the account is active." },
+        { "from": "auth", "to": "api-gateway", "type": "grpc", "label": "Token", "description": "Auth answers with a signed session token." },
+        { "from": "api-gateway", "to": "web-app", "type": "http", "label": "200 + token", "description": "The app keeps the token and sends it with every later call." }
+      ]
+    },
+    {
+      "id": "browse",
+      "name": "Browse & search",
+      "description": "What happens when a customer looks for a product, and how search stays up to date.",
+      "steps": [
+        { "from": "web-app", "to": "api-gateway", "type": "http", "label": "GET /products?q=shoes" },
+        { "from": "api-gateway", "to": "auth", "description": "Check the token before doing any work." },
+        { "from": "api-gateway", "to": "search", "description": "Search returns the ids of matching products." },
+        { "from": "api-gateway", "to": "catalog", "description": "Catalog adds names, photos and prices." },
+        { "from": "catalog", "to": "catalog-db" },
+        { "from": "catalog", "to": "event-bus", "description": "Behind the scenes: when a product changes, catalog announces it." },
+        { "from": "event-bus", "to": "search", "description": "Search re-indexes the product, so results stay fresh." }
+      ]
+    },
+    {
+      "id": "order",
+      "name": "Place an order",
+      "description": "From the Buy button to a confirmation email: pricing, stock, payment, then the warehouse.",
+      "steps": [
+        { "from": "web-app", "to": "api-gateway", "type": "http", "label": "POST /orders", "description": "The customer presses Buy." },
+        { "from": "api-gateway", "to": "auth", "description": "Reject the call if the token is not valid." },
+        { "from": "api-gateway", "to": "order", "label": "POST /orders" },
+        { "from": "order", "to": "pricing", "description": "Apply discounts, coupons and tax." },
+        { "from": "order", "to": "inventory", "description": "Hold the stock for this order." },
+        { "from": "order", "to": "orders-db", "description": "Save the order as pending." },
+        { "from": "order", "to": "payment", "description": "Ask payment to charge the customer." },
+        { "from": "payment", "to": "stripe", "description": "The card is charged." },
+        { "from": "payment", "to": "event-bus", "label": "payment.succeeded", "description": "Payment tells everyone the money arrived." },
+        { "from": "event-bus", "to": "order", "label": "payment.succeeded", "description": "Order marks itself as paid." },
+        { "from": "order", "to": "event-bus", "label": "order.created", "description": "Order announces that there is work to do." },
+        { "from": "event-bus", "to": "warehouse", "label": "order.created", "description": "The warehouse starts picking the items." },
+        { "from": "event-bus", "to": "notification", "label": "order.created", "description": "The customer gets a confirmation email." }
+      ]
+    },
+    {
+      "id": "fulfil",
+      "name": "Ship & notify",
+      "description": "From a packed parcel to a delivered order, and the messages the customer gets on the way.",
+      "steps": [
+        { "from": "warehouse", "to": "event-bus", "label": "parcel.dispatched", "description": "The parcel leaves the warehouse." },
+        { "from": "event-bus", "to": "shipping", "label": "parcel.dispatched" },
+        { "from": "shipping", "to": "carrier-api", "description": "Book the courier and get a tracking number." },
+        { "from": "shipping", "to": "event-bus", "label": "shipment.delivered", "description": "The courier reports the delivery." },
+        { "from": "event-bus", "to": "order", "label": "shipment.delivered", "description": "Order is marked as delivered." },
+        { "from": "event-bus", "to": "notification", "label": "shipment.delivered" },
+        { "from": "notification", "to": "sendgrid", "description": "Delivery email." },
+        { "from": "notification", "to": "twilio", "description": "Delivery SMS." }
+      ]
+    },
+    {
+      "id": "cancel",
+      "name": "Cancel & refund",
+      "description": "A customer cancels an order. The refund to store credit is planned, not built yet.",
+      "steps": [
+        { "from": "web-app", "to": "api-gateway", "type": "http", "label": "POST /orders/{id}/cancel" },
+        { "from": "api-gateway", "to": "order", "type": "http", "label": "POST /orders/{id}/cancel" },
+        { "from": "order", "to": "event-bus", "label": "order.cancelled", "description": "Order announces the cancellation." },
+        { "from": "event-bus", "to": "inventory", "label": "order.cancelled", "description": "The reserved stock is released." },
+        { "from": "event-bus", "to": "wallet", "label": "order.cancelled", "description": "Refund to store credit. Not built yet." }
+      ]
+    }
+  ]
+}

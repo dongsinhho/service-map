@@ -1,0 +1,6 @@
+node_modules/
+# Install-time state the gateway writes into an installed copy. Never commit it.
+data/
+.app_secret
+installed.json
+app-crons.json
