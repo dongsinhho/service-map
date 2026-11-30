@@ -37,12 +37,16 @@ The 3D view uses the same colours and shapes. Rotate it to see dense systems fro
 
 ## Use it
 
-1. Install it, in one of two ways, then **Enable** it in Kiro Crew:
+1. Install it, in one of three ways:
+   - **From the App Store**: find **Service Map** and click **Install**.
    - **From this repository** (no registry needed):
-     `kirocrew app install https://github.com/dongsinhho/service-map.git --ref main`
+     `kirocrew app install https://github.com/dongsinhho/service-map.git --ref v0.3.1`
    - **As a registry**: in Kiro Crew settings add `https://github.com/dongsinhho/service-map.git` (branch `main`) under registries. The store reads [`app-registry.json`](app-registry.json) at the root of this repo, so **Service Map** then appears in the **App Store**. The registry list is cached for an hour; refresh it with `POST /api/apps/registries/refresh`.
-2. Open **Service Map** in the sidebar.
-3. Load a map. You can drop a `.json` file on the page, paste the JSON with Ctrl/Cmd+V, click **Open file**, or click **Load example**. No file yet? See [No file yet?](#no-file-yet-start-from-a-template-or-let-an-agent-write-it).
+2. **Enable it from the dashboard and trust it.** Open **App Store**, find **Service Map** under Installed, and click **Enable**. Kiro Crew asks you to trust any third-party app before it runs; accept. Service Map has no backend, scripts, hooks or permissions. Its page is JavaScript that runs in the dashboard, and your file never leaves the browser.
+   - Until the app is trusted, enabling is refused (`blocked by execution policy`, or `app_execution_denied`). That includes `kirocrew app enable service-map`: the command line cannot show the trust prompt, so use the dashboard.
+   - Setting `agent.apps_allow_third_party` to `true` also lets it through, but it trusts every third-party app, so the per-app prompt is the better choice.
+3. Open **Service Map** in the sidebar.
+4. Load a map. You can drop a `.json` file on the page, paste the JSON with Ctrl/Cmd+V, click **Open file**, or click **Load example**. No file yet? See [No file yet?](#no-file-yet-start-from-a-template-or-let-an-agent-write-it).
 
 Ways to explore the map:
 
@@ -159,7 +163,8 @@ To try the app in your own Crew before you publish:
 
 ```bash
 kirocrew app install /path/to/service-map      # or: kirocrew app install https://github.com/<you>/service-map.git --ref main
-kirocrew app enable service-map
+# Enable it in the dashboard (App Store, Installed, Service Map) and accept the trust prompt.
+# `kirocrew app enable` is refused for a third-party app that is not trusted yet.
 kirocrew app dev service-map                    # optional: reload on file changes
 ```
 
