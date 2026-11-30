@@ -85,24 +85,34 @@ function normStatus(s: string | undefined): string {
  * Accepts the documented `service-map` format and the common variants
  * (`links`/`source`/`target`, `mechanism`/`ref`/`note`), so a d3 graph or an
  * existing knowledge-base graph opens without conversion.
+ *
+ * Anything it has to drop or guess is reported in `warnings` with its position
+ * (`nodes[3]`, `flows[0].steps[2]`), so the author can find and fix it.
  */
 export function parseServiceMap(raw: unknown, fallbackName = 'Service map'): ServiceMap {
+  if (Array.isArray(raw)) {
+    throw new Error('The file is a list. Wrap it as an object: { "nodes": [ ... ], "edges": [ ... ] }.')
+  }
   if (!isObj(raw)) throw new Error('The file must contain a JSON object with "nodes" and "edges".')
   const rawNodes = raw.nodes ?? raw.services
   const rawEdges = raw.edges ?? raw.links ?? raw.connections
   if (!Array.isArray(rawNodes) && !Array.isArray(rawEdges)) {
-    throw new Error('No "nodes" or "edges" array found in the file.')
+    const keys = Object.keys(raw).slice(0, 8).join(', ') || '(none)'
+    throw new Error(`No "nodes" or "edges" list found. The top-level keys in your file are: ${keys}. Expected "nodes" and "edges" (or "services" and "links").`)
   }
 
   const warnings: string[] = []
   const nodes = new Map<string, MapNode>()
 
-  for (const item of Array.isArray(rawNodes) ? rawNodes : []) {
+  for (const [i, item] of (Array.isArray(rawNodes) ? rawNodes : []).entries()) {
     const o: Json = typeof item === 'string' ? { id: item } : isObj(item) ? item : {}
     const id = pick(o, 'id', 'key', 'name')
-    if (!id) continue
+    if (!id) {
+      warnings.push(`nodes[${i}] has no "id" (or "name"), so it was skipped.`)
+      continue
+    }
     if (nodes.has(id)) {
-      warnings.push(`Duplicate node "${id}" ignored.`)
+      warnings.push(`nodes[${i}] repeats the id "${id}"; the first one is kept.`)
       continue
     }
     const tags = Array.isArray(o.tags) ? o.tags.filter((t): t is string => typeof t === 'string') : undefined
@@ -117,22 +127,23 @@ export function parseServiceMap(raw: unknown, fallbackName = 'Service map'): Ser
   }
 
   const edges: MapEdge[] = []
-  let noTarget = 0
+  const skipped: string[] = []
   const implicit = new Set<string>()
-  for (const item of Array.isArray(rawEdges) ? rawEdges : []) {
-    if (!isObj(item)) continue
-    const from = endpoint(item.from ?? item.source)
-    const to = endpoint(item.to ?? item.target)
-    if (!from || !to) {
-      noTarget++
+  const addImplicit = (id: string) => {
+    if (!nodes.has(id)) {
+      nodes.set(id, { id, label: id, kind: 'external', group: '' })
+      implicit.add(id)
+    }
+  }
+  for (const [i, item] of (Array.isArray(rawEdges) ? rawEdges : []).entries()) {
+    const from = isObj(item) ? endpoint(item.from ?? item.source) : undefined
+    const to = isObj(item) ? endpoint(item.to ?? item.target) : undefined
+    if (!isObj(item) || !from || !to) {
+      skipped.push(`edges[${i}]`)
       continue
     }
-    for (const id of [from, to]) {
-      if (!nodes.has(id)) {
-        nodes.set(id, { id, label: id, kind: 'external', group: '' })
-        implicit.add(id)
-      }
-    }
+    addImplicit(from)
+    addImplicit(to)
     edges.push({
       from,
       to,
@@ -148,28 +159,26 @@ export function parseServiceMap(raw: unknown, fallbackName = 'Service map'): Ser
   // from the matching edge, so the file does not have to say everything twice.
   const flows: Flow[] = []
   const flowIds = new Set<string>()
-  let badSteps = 0
-  for (const [i, f] of (Array.isArray(raw.flows) ? raw.flows : []).entries()) {
-    if (!isObj(f)) continue
-    const name = pick(f, 'name', 'title', 'label', 'id') ?? `Flow ${i + 1}`
+  if (raw.flows !== undefined && !Array.isArray(raw.flows)) warnings.push('"flows" must be a list, so it was ignored.')
+  for (const [fi, f] of (Array.isArray(raw.flows) ? raw.flows : []).entries()) {
+    if (!isObj(f)) {
+      warnings.push(`flows[${fi}] is not an object, so it was skipped.`)
+      continue
+    }
+    const name = pick(f, 'name', 'title', 'label', 'id') ?? `Flow ${fi + 1}`
     let id = pick(f, 'id', 'key') ?? name
     while (flowIds.has(id)) id += '-2'
     flowIds.add(id)
     const steps: MapEdge[] = []
-    for (const s of Array.isArray(f.steps) ? f.steps : []) {
-      if (!isObj(s)) continue
-      const from = endpoint(s.from ?? s.source)
-      const to = endpoint(s.to ?? s.target)
-      if (!from || !to) {
-        badSteps++
+    for (const [si, s] of (Array.isArray(f.steps) ? f.steps : []).entries()) {
+      const from = isObj(s) ? endpoint(s.from ?? s.source) : undefined
+      const to = isObj(s) ? endpoint(s.to ?? s.target) : undefined
+      if (!isObj(s) || !from || !to) {
+        skipped.push(`flows[${fi}].steps[${si}]`)
         continue
       }
-      for (const nid of [from, to]) {
-        if (!nodes.has(nid)) {
-          nodes.set(nid, { id: nid, label: nid, kind: 'external', group: '' })
-          implicit.add(nid)
-        }
-      }
+      addImplicit(from)
+      addImplicit(to)
       const label = pick(s, 'label', 'ref', 'topic', 'endpoint', 'name')
       const known =
         edges.find((e) => e.from === from && e.to === to && (!label || e.label === label)) ??
@@ -185,15 +194,18 @@ export function parseServiceMap(raw: unknown, fallbackName = 'Service map'): Ser
       })
     }
     if (steps.length) flows.push({ id, name, description: pick(f, 'description', 'summary'), steps })
+    else warnings.push(`flows[${fi}] ("${name}") has no usable steps, so it was left out.`)
   }
-  if (badSteps) warnings.push(`${badSteps} flow step(s) without a "from" or "to" were skipped.`)
 
-  if (noTarget) warnings.push(`${noTarget} edge(s) without a "from" or "to" were skipped.`)
+  if (skipped.length) {
+    const sample = skipped.slice(0, 4).join(', ')
+    warnings.push(`${skipped.length === 1 ? 'An edge or step needs' : `${skipped.length} edges or steps need`} both "from" and "to" and ${skipped.length === 1 ? 'was' : 'were'} skipped: ${sample}${skipped.length > 4 ? ', …' : ''}.`)
+  }
   if (implicit.size) {
     const sample = [...implicit].slice(0, 5).join(', ')
-    warnings.push(`${implicit.size} node(s) used by edges but not declared were added as external: ${sample}${implicit.size > 5 ? ', …' : ''}.`)
+    warnings.push(`${implicit.size === 1 ? 'An id is' : `${implicit.size} ids are`} used by an edge or step but not listed in "nodes", so ${implicit.size === 1 ? 'it was' : 'they were'} added as external: ${sample}${implicit.size > 5 ? ', …' : ''}.`)
   }
-  if (!nodes.size) throw new Error('The file has no nodes.')
+  if (!nodes.size) throw new Error('No nodes found. "nodes" must be a list of { "id": "..." } objects (or plain id strings).')
 
   return {
     name: pick(raw, 'name', 'title') ?? fallbackName,
@@ -205,6 +217,47 @@ export function parseServiceMap(raw: unknown, fallbackName = 'Service map'): Ser
   }
 }
 
+/** A readable message for a JSON syntax error: where it is, the line itself, and a hint for the usual mistake. */
+export function describeJsonError(text: string, e: unknown): string {
+  const msg = e instanceof Error ? e.message : String(e)
+  let line: number | undefined
+  let col: number | undefined
+  const lc = /line (\d+) column (\d+)/.exec(msg)
+  if (lc) {
+    line = Number(lc[1])
+    col = Number(lc[2])
+  } else {
+    const p = /position (\d+)/.exec(msg)
+    if (p) {
+      const before = text.slice(0, Number(p[1]))
+      line = before.split('\n').length
+      col = before.length - before.lastIndexOf('\n')
+    }
+  }
+  const short = msg.replace(/\s*\(line \d+ column \d+\)/, '').replace(/ in JSON at position \d+/, '')
+  if (!line) return `Not valid JSON: ${short}`
+  const src = (text.split('\n')[line - 1] ?? '').replace(/\r$/, '')
+  const shown = src.length > 110 ? src.slice(Math.max(0, (col ?? 1) - 55), (col ?? 1) + 55) : src
+  const hint = /double-quoted property name|Unexpected token [}\]]|Expected ',' or/.test(msg)
+    ? '\nHint: JSON does not allow a comma after the last item, and every name needs double quotes.'
+    : ''
+  return `Not valid JSON at line ${line}, column ${col}: ${short}\n${shown.trim()}${hint}`
+}
+
+/** Parse the text of a file: one place that turns text into a map or a message a person can act on. */
+export function parseServiceMapText(text: string, fallbackName: string): { map: ServiceMap } | { error: string } {
+  let json: unknown
+  try {
+    json = JSON.parse(text)
+  } catch (e) {
+    return { error: describeJsonError(text, e) }
+  }
+  try {
+    return { map: parseServiceMap(json, fallbackName) }
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : String(e) }
+  }
+}
 // ---------------------------------------------------------------- view model
 
 export interface ViewNode extends MapNode {

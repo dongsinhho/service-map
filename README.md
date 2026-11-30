@@ -42,7 +42,7 @@ The 3D view uses the same colours and shapes. Rotate it to see dense systems fro
      `kirocrew app install https://github.com/dongsinhho/service-map.git --ref main`
    - **As a registry**: in Kiro Crew settings add `https://github.com/dongsinhho/service-map.git` (branch `main`) under registries. The store reads [`app-registry.json`](app-registry.json) at the root of this repo, so **Service Map** then appears in the **App Store**. The registry list is cached for an hour; refresh it with `POST /api/apps/registries/refresh`.
 2. Open **Service Map** in the sidebar.
-3. Load a map. You can drop a `.json` file on the page, paste the JSON with Ctrl/Cmd+V, click **Open file**, or click **Load example**.
+3. Load a map. You can drop a `.json` file on the page, paste the JSON with Ctrl/Cmd+V, click **Open file**, or click **Load example**. No file yet? See [No file yet?](#no-file-yet-start-from-a-template-or-let-an-agent-write-it).
 
 Ways to explore the map:
 
@@ -54,6 +54,18 @@ Ways to explore the map:
 - **3D**: drag to rotate, right-drag to pan, scroll to zoom.
 
 The last map you opened is kept in your browser's local storage, so it is still there next time. The **✕** button closes it and forgets it. The file never leaves your browser. The app has no backend and asks for no permissions.
+
+## No file yet? Start from a template, or let an agent write it
+
+The first screen is also a short guide to the file format, so nobody has to leave the app to learn it. With a map open, the **Format** button in the top bar shows the same guide in a dialog.
+
+![The file format guide](assets/screenshot-format.png)
+
+- **Starter**: a small, valid file with nodes, edges and one flow. **Open it here**, **Copy** it, or **Download** `service-map.json` and change the names.
+- **Example**: the full online-store file from this repository, with the same three buttons.
+- **Fields**: every field with a one-line meaning, and the ones that are required.
+- **Paste box**: checks your JSON as you type. It says "Looks good" with the counts, or points at the problem: the line and column of a syntax error (with a hint for the usual trailing comma), or which `nodes[3]`, `edges[7]` or `flows[0].steps[2]` was skipped and why.
+- **Create with an agent**: opens a new chat in Kiro Crew with a request typed in (not sent), asking the agent to read the project in that chat and write `service-map.json`: services, connections with the file and line they came from, domains and flows. Read the request, send it, and when the agent is done, open the file it wrote. On a host without chat launching, **Copy the request** gives you the same text to paste into any chat. The app itself reads no files and needs no permissions; the agent does the reading, in your own session.
 
 ## File format
 
@@ -163,7 +175,11 @@ ui/src/Graph3D.tsx    WebGL renderer (3d-force-graph / three.js), loaded only wh
 ui/src/SequenceView.tsx  sequence diagram (SVG) for one flow
 ui/src/tweenFix.ts    works around "t.remove is not a function" in three-render-objects (see the file)
 ui/src/App.tsx        page: loading, sidebar, filters, details panel
-ui/dev/               local preview harness
+ui/src/StartScreen.tsx  first screen: open, paste with live check
+ui/src/FormatGuide.tsx  starter, example, field table and the agent request (also the Format dialog)
+ui/src/format.ts      the starter, the field table and the agent request: one source for all three
+ui/src/hostSdk.ts     the host chat launcher, behind a feature check
+ui/dev/               local preview harness; app-sdk-stub.ts stands in for the dashboard's `@kirocrew/app-sdk`
 ```
 
 React and lucide-react come from the Crew dashboard at runtime and are not bundled. The 3D chunk is about 400 KB gzipped and loads only when someone opens 3D.

@@ -43,7 +43,7 @@ describe('parseServiceMap', () => {
     expect(m.flows).toHaveLength(1)
     expect(m.flows[0].steps).toHaveLength(1)
     expect(m.nodes.find((n) => n.id === 'x')?.kind).toBe('external')
-    expect(m.warnings.length).toBe(2)
+    expect(m.warnings.length).toBe(3) // the skipped step, the id added as external, and the flow with no steps
   })
 
   it('rejects input with no graph in it', () => {

@@ -1,6 +1,5 @@
 import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
-import { ChevronLeft, ChevronRight, Maximize2, Network, Pause, Play, RotateCcw, Search, Upload, X } from 'lucide-react'
-import example from '../../examples/acme-commerce.json'
+import { ChevronLeft, ChevronRight, FileJson, Maximize2, Network, Pause, Play, RotateCcw, Search, Upload, X } from 'lucide-react'
 import {
   MAX_FILE_BYTES,
   buildFlowView,
@@ -8,6 +7,7 @@ import {
   groupColors,
   nodeConnections,
   parseServiceMap,
+  parseServiceMapText,
   typeColor,
   type Flow,
   type MapEdge,
@@ -15,8 +15,10 @@ import {
   type ViewLink,
   type ViewNode,
 } from './graph'
+import { GuideModal } from './FormatGuide'
 import Graph2D from './Graph2D'
 import SequenceView from './SequenceView'
+import StartScreen from './StartScreen'
 import { css } from './styles'
 import { useHostTheme } from './theme'
 
@@ -93,34 +95,38 @@ export default function App() {
   const [flowId, setFlowId] = useState<string | null>(null)
   const [activeStep, setActiveStep] = useState<number | null>(null)
   const [playing, setPlaying] = useState(false)
+  const [showGuide, setShowGuide] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
   const stepList = useRef<HTMLOListElement>(null) as RefObject<HTMLOListElement>
   const nodeCache = useRef(new Map<string, ViewNode>())
   const flowCache = useRef(new Map<string, ViewNode>())
 
-  const open = useCallback((text: string, name: string) => {
-    try {
-      const parsed = parseServiceMap(JSON.parse(text), name)
-      nodeCache.current = new Map()
-      flowCache.current = new Map()
-      setMap(parsed)
-      setFlowId(null)
-      setActiveStep(null)
-      setPlaying(false)
-      setError(null)
-      setSelection(null)
-      setHiddenTypes(new Set())
-      setHiddenStatuses(new Set())
-      setHiddenGroups(new Set())
-      setQuery('')
-      try {
-        if (text.length <= MAX_STORED) localStorage.setItem(STORAGE_KEY, JSON.stringify({ name, text }))
-      } catch {
-        // Storage full or disabled: the map still opens, it just is not remembered.
-      }
-    } catch (e) {
-      setError(e instanceof SyntaxError ? `Not valid JSON: ${e.message}` : e instanceof Error ? e.message : String(e))
+  /** Open a map from text. Returns the error message when it cannot be opened, so a caller can show it next to its own input. */
+  const open = useCallback((text: string, name: string): string | null => {
+    const result = parseServiceMapText(text, name)
+    if ('error' in result) {
+      setError(result.error)
+      return result.error
     }
+    nodeCache.current = new Map()
+    flowCache.current = new Map()
+    setMap(result.map)
+    setFlowId(null)
+    setActiveStep(null)
+    setPlaying(false)
+    setError(null)
+    setSelection(null)
+    setHiddenTypes(new Set())
+    setHiddenStatuses(new Set())
+    setHiddenGroups(new Set())
+    setQuery('')
+    setShowGuide(false)
+    try {
+      if (text.length <= MAX_STORED) localStorage.setItem(STORAGE_KEY, JSON.stringify({ name, text }))
+    } catch {
+      // Storage full or disabled: the map still opens, it just is not remembered.
+    }
+    return null
   }, [])
 
   const openFile = useCallback(
@@ -286,18 +292,7 @@ export default function App() {
       <div className="smap" onDragOver={(e) => { e.preventDefault(); setDragging(true) }} onDragLeave={() => setDragging(false)}
         onDrop={(e) => { e.preventDefault(); setDragging(false); const f = e.dataTransfer.files[0]; if (f) void openFile(f) }}>
         {style}
-        <div className="smap-empty">
-          <div className="smap-drop">
-            <Network size={40} color={theme.accent} />
-            <h2>Open a service map</h2>
-            <p>Drop a JSON file with <code>nodes</code> and <code>edges</code> here, paste it with Ctrl/Cmd+V, or pick a file. The file stays in your browser; nothing is uploaded.</p>
-            <div className="actions">
-              <button className="smap-btn primary" onClick={() => fileInput.current?.click()}><Upload size={14} /> Open file</button>
-              <button className="smap-btn" onClick={() => open(JSON.stringify(example), 'Example')}>Load example</button>
-            </div>
-            {error && <div className="smap-err">{error}</div>}
-          </div>
-        </div>
+        <StartScreen error={error} accent={theme.accent} onPick={() => fileInput.current?.click()} onOpenText={open} />
         <input ref={fileInput} type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void openFile(f); e.target.value = '' }} />
         {dragging && <div className="smap-dragging">Drop to open</div>}
       </div>
@@ -338,6 +333,7 @@ export default function App() {
           <button aria-pressed={shown === '3d'} onClick={() => setMode('3d')}>{flow ? '3D map' : '3D'}</button>
         </div>
         {shown !== 'seq' && <button className="smap-btn" onClick={() => setFitSeq((s) => s + 1)} title="Fit everything on screen"><Maximize2 size={14} /> Fit</button>}
+        <button className="smap-btn" onClick={() => setShowGuide(true)} title="How to write a service-map file: starter, example, fields, agent"><FileJson size={14} /> Format</button>
         <button className="smap-btn" onClick={() => fileInput.current?.click()}><Upload size={14} /> Open</button>
         <button className="smap-btn" onClick={() => { setMap(null); localStorage.removeItem(STORAGE_KEY) }} title="Close this map"><X size={14} /></button>
         <input ref={fileInput} type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void openFile(f); e.target.value = '' }} />
@@ -428,7 +424,12 @@ export default function App() {
           </div>
 
           {map.warnings.length > 0 && (
-            <div className="smap-warn">{map.warnings.map((w) => <div key={w}>{w}</div>)}</div>
+            <div className="smap-warn" aria-label="Problems found in the file">
+              <b>The file opened, but:</b>
+              {map.warnings.slice(0, 6).map((w) => <div key={w}>{w}</div>)}
+              {map.warnings.length > 6 && <div>+{map.warnings.length - 6} more</div>}
+              <div><button className="smap-link" onClick={() => setShowGuide(true)}>See the file format</button></div>
+            </div>
           )}
         </aside>
 
@@ -470,6 +471,7 @@ export default function App() {
             onPick={(id) => selectNode(id, true)} onClose={() => setSelection(null)} />
         )}
       </div>
+      {showGuide && <GuideModal onClose={() => setShowGuide(false)} onOpenText={open} />}
       {dragging && <div className="smap-dragging">Drop to open</div>}
     </div>
   )

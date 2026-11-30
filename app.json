@@ -1,6 +1,6 @@
 {
   "name": "service-map",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "displayName": "Service Map",
   "description": "Turn a JSON file of services and their connections into an interactive map, in 2D or 3D, so anyone can see how the system fits together. Define flows such as \"place an order\" or \"sign in\" and walk through each one step by step as a sequence diagram. Services are grouped by domain, each connection type (HTTP, Kafka, gRPC, database and more) has its own colour, and planned links are dashed. Click a service to see everything it calls and everything that calls it. The file stays in your browser: nothing is uploaded and the app needs no permissions.",
   "author": "dongsinhho",
@@ -9,14 +9,14 @@
   "tags": ["developer-tools", "architecture", "service-map", "visualization", "microservices"],
   "highlights": [
     "Open any JSON file with nodes and edges: drop it in, paste it, or pick it",
+    "No file yet? A built-in guide gives a starter and an example to copy, the field list, and a one-click request for an agent to write the file from your code",
+    "Errors say where the problem is: the line of a JSON mistake, or which node, edge or step was skipped",
     "Flows: pick \"Place an order\" or \"Sign in\" and see only the services that take part, in order",
     "Walk a flow step by step (Play, or the arrow keys) as a sequence diagram, a 2D map or a 3D map",
     "2D map with each domain drawn as its own region, and a 3D view you can rotate",
     "One colour per connection type; dashed lines for planned or unconfirmed links",
-    "Many topics between two services become one thicker line, listed in full on click",
     "Click a service to see what it calls and what calls it, with endpoints and topics",
     "Search, and filter by connection type, status or group",
-    "Reads common variants too: d3 links, source/target, mechanism/ref/note",
     "Runs entirely in the browser: no backend, no permissions, nothing uploaded"
   ],
   "useCases": [
@@ -24,7 +24,7 @@
     "Check which services are affected before changing an API or a Kafka topic."
   ],
   "configuration": [
-    "Nothing to configure. Open the app and load a service-map JSON file, or click Load example."
+    "Nothing to configure. Open the app and load a service-map JSON file, click Load example, or follow the in-app guide to write one."
   ],
   "defaultEnabled": false,
   "iconPath": "assets/icon.png",
@@ -32,7 +32,7 @@
   "heroImageDark": "assets/hero-dark.png",
   "heroImageDetail": "assets/hero-detail-light.png",
   "heroImageDetailDark": "assets/hero-detail-dark.png",
-  "screenshots": ["assets/screenshot-sequence.png", "assets/screenshot-2d.png", "assets/screenshot-details.png", "assets/screenshot-3d.png"],
+  "screenshots": ["assets/screenshot-sequence.png", "assets/screenshot-2d.png", "assets/screenshot-format.png", "assets/screenshot-details.png", "assets/screenshot-3d.png"],
   "ui": {
     "entry": "dist/index.mjs",
     "pages": [

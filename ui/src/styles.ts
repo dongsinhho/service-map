@@ -90,6 +90,35 @@ export const css = (t: Theme) => `
   display:flex; align-items:center; gap:10px; padding:8px 14px; border-radius:12px; border:1px solid var(--border);
   background:color-mix(in srgb, var(--panel) 94%, transparent); box-shadow:0 4px 18px rgba(0,0,0,.12); }
 .smap-caption .of { margin-left:8px; color:var(--muted); font-variant-numeric:tabular-nums; font-size:12px; flex:none; }
+.smap-err { white-space:pre-wrap; word-break:break-word; text-align:left; font-family:ui-monospace,Consolas,monospace; font-size:12px; }
+.smap-start { flex:1; min-height:0; overflow-y:auto; padding:24px 16px 40px; display:flex; flex-direction:column; align-items:center; gap:16px; }
+.smap-start > * { width:min(820px, 100%); flex:none; }
+.smap-card { border:1px solid var(--border); border-radius:16px; background:var(--panel); padding:16px 18px; }
+.smap-card h3, .smap-card-title { margin:0 0 10px; font-size:14px; }
+.smap-card textarea { width:100%; border:1px solid var(--border); border-radius:10px; background:var(--bg); color:var(--fg); padding:10px; font:12px/1.5 ui-monospace,Consolas,monospace; resize:vertical; }
+.smap-ok { color:var(--accent); font-weight:600; }
+.smap-row-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:10px; }
+.smap-guide section + section { margin-top:22px; padding-top:18px; border-top:1px solid var(--border); }
+.smap-guide h3 { margin:0 0 6px; font-size:14px; }
+.smap-guide p { margin:0 0 10px; color:var(--muted); }
+.smap-guide code { font-family:ui-monospace,Consolas,monospace; font-size:12px; }
+.smap-tabs { display:inline-flex; border:1px solid var(--border); border-radius:8px; overflow:hidden; margin-bottom:8px; }
+.smap-tabs button { height:28px; padding:0 12px; border:0; background:transparent; color:var(--muted); cursor:pointer; font:inherit; font-weight:600; }
+.smap-tabs button[aria-selected="true"] { background:var(--accent); color:#fff; }
+.smap-code { margin:0; max-height:300px; overflow:auto; padding:12px; border:1px solid var(--border); border-radius:10px; background:var(--bg); color:var(--fg);
+  font:12px/1.5 ui-monospace,Consolas,monospace; white-space:pre; text-align:left; }
+.smap-fields { width:100%; border-collapse:collapse; }
+.smap-fields th, .smap-fields td { text-align:left; vertical-align:top; padding:6px 8px; border-bottom:1px solid var(--border); font-weight:400; }
+.smap-fields th { white-space:nowrap; width:1%; }
+.smap-fields .req { color:#dc2626; font-weight:700; }
+.smap-note { font-size:12px; margin-top:8px !important; }
+.smap-prompt { margin-top:10px; }
+.smap-prompt summary { cursor:pointer; color:var(--muted); font-weight:600; margin-bottom:8px; }
+.smap-link { all:unset; cursor:pointer; text-decoration:underline; font-weight:600; }
+.smap-modal { position:absolute; inset:0; z-index:20; background:rgba(2,6,23,.5); display:flex; align-items:flex-start; justify-content:center; padding:24px 16px; overflow-y:auto; }
+.smap-modal-box { position:relative; width:min(820px, 100%); background:var(--panel); border:1px solid var(--border); border-radius:16px; padding:18px 20px 22px; box-shadow:0 20px 60px rgba(0,0,0,.35); }
+.smap-modal-box h2 { margin:0 0 12px; font-size:17px; }
+.smap-modal-x { position:absolute; top:14px; right:14px; }
 .smap-seq { position:absolute; inset:0; overflow:auto; background:var(--bg); }
 .smap-seq svg { display:block; }
 .smap-seq-head { position:sticky; top:0; z-index:1; background:var(--bg); border-bottom:1px solid var(--border); }
