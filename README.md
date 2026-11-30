@@ -37,7 +37,10 @@ The 3D view uses the same colours and shapes. Rotate it to see dense systems fro
 
 ## Use it
 
-1. In Kiro Crew, open **App Store**, find **Service Map**, click **Install**, then **Enable**.
+1. Install it, in one of two ways, then **Enable** it in Kiro Crew:
+   - **From this repository** (no registry needed):
+     `kirocrew app install https://github.com/dongsinhho/service-map.git --ref main`
+   - **As a registry**: in Kiro Crew settings add `https://github.com/dongsinhho/service-map.git` (branch `main`) under registries. The store reads [`app-registry.json`](app-registry.json) at the root of this repo, so **Service Map** then appears in the **App Store**. The registry list is cached for an hour; refresh it with `POST /api/apps/registries/refresh`.
 2. Open **Service Map** in the sidebar.
 3. Load a map. You can drop a `.json` file on the page, paste the JSON with Ctrl/Cmd+V, click **Open file**, or click **Load example**.
 

@@ -3,10 +3,10 @@
   "version": "0.2.0",
   "displayName": "Service Map",
   "description": "Turn a JSON file of services and their connections into an interactive map, in 2D or 3D, so anyone can see how the system fits together. Define flows such as \"place an order\" or \"sign in\" and walk through each one step by step as a sequence diagram. Services are grouped by domain, each connection type (HTTP, Kafka, gRPC, database and more) has its own colour, and planned links are dashed. Click a service to see everything it calls and everything that calls it. The file stays in your browser: nothing is uploaded and the app needs no permissions.",
-  "author": "sinh.ho",
+  "author": "dongsinhho",
   "license": "MIT",
   "minKiroCrewVersion": "0.12.0",
-  "tags": ["architecture", "service-map", "visualization", "microservices", "documentation"],
+  "tags": ["developer-tools", "architecture", "service-map", "visualization", "microservices"],
   "highlights": [
     "Open any JSON file with nodes and edges: drop it in, paste it, or pick it",
     "Flows: pick \"Place an order\" or \"Sign in\" and see only the services that take part, in order",
